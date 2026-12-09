@@ -74,6 +74,10 @@ textarea{min-height:84px;resize:vertical;overflow-wrap:anywhere}
 #stageWrap:fullscreen .nowword{font-size:4.4vw}
 body:not(.dj) .djonly{display:none!important}body.dj .listenonly{display:none!important}
 .conn{margin:-12px 0 14px;font-size:13px;color:var(--mute)}
+.tabs[hidden]{display:none}
+.nowstrip{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 18px;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.nowstrip button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:transparent}
+#nowMini{font-size:14px;color:var(--mute)}
 .roundseg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
 .roundseg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:transparent;font-weight:700}
 .roundhint{margin:0 0 16px;color:var(--mute);font-size:15px}
@@ -111,6 +115,7 @@ details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <section id="make">
   <div class="roundseg" id="roundSeg" role="group" aria-label="どちらの音をつくるか"><button type="button" data-r="1" aria-pressed="true">はじめの音</button><button type="button" data-r="2" aria-pressed="false">おわりの音</button></div>
   <p class="roundhint" id="roundHint"></p>
+  <div class="nowstrip listenonly"><button type="button" id="listen" aria-pressed="false">DJの音をこの端末で鳴らす</button><span id="nowMini">DJが音を流すと、ここに名前が出ます</span></div>
   <label class="namebox"><span>なまえ</span><input type="text" id="name" maxlength="20" placeholder="DJの画面に出る名前"></label>
   <div class="boardwrap"><canvas class="board" id="board" aria-label="光の盤。押すと光を置ける"></canvas></div>
   <div class="knobs" id="knobs"></div>
@@ -122,7 +127,7 @@ details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;d
     <button type="button" id="send" class="send">はじめの音を送る</button>
   </div>
   <p class="status" id="status" role="status"></p>
-  <p class="note">光は左から右へ流れて鳴る。上ほど高い音。つまみはドラッグで回す（ダブルクリックで真ん中に戻る）。送った音は名前と一緒にDJと参加者全員の「みんなの音」に並び、何度でも送り直せる。</p>
+  <p class="note">光は左から右へ流れて鳴る。上ほど高い音。つまみはドラッグで回す（ダブルクリックで真ん中に戻る）。送った音は名前と一緒にDJの画面に届き、何度でも送り直せる。</p>
 </section>
 
 <section id="dj" hidden>
@@ -136,7 +141,6 @@ details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;d
     <div class="boardwrap"><canvas class="board" id="stage" aria-label="いま流れている音の盤"></canvas></div>
   </div>
   <div class="transport djbar">
-    <button type="button" id="listen" class="big listenonly" aria-pressed="false">DJの音をこの端末で鳴らす</button>
     <button type="button" id="seq" class="big djonly">順番に流す</button>
     <select class="djonly" id="loops" aria-label="ひとりあたりの長さ"><option value="1">ひとり1周</option><option value="2" selected>ひとり2周</option><option value="4">ひとり4周</option></select>
     <button type="button" id="layer" class="djonly">みんなで重ねる</button>
@@ -550,7 +554,7 @@ const forceOf=k=>{const P=params(k);return{tempo:P.tempo,scale:P.scale}};
 const newView=()=>({vis:-1,rip:[]});
 const canSound=o=>(isDJ||follow||o.user)&&audio();
 function setNow(name,sub,col,desc,word){
-  const n=$('nowName');n.textContent=name;if(sub){const s=document.createElement('small');s.textContent=sub;n.append(s)}
+  const n=$('nowName');n.textContent=name;$('nowMini').textContent=name.startsWith('まだ')?'DJが音を流すと、ここに名前が出ます':'いま流れているのは '+name;if(sub){const s=document.createElement('small');s.textContent=sub;n.append(s)}
   $('nowWord').textContent=word?'「'+word+'」':'';
   $('nowDesc').dataset.d=desc||'';$('nowDesc').textContent=desc&&$('showDesc').checked?desc:'';
   if(col)$('dj').style.setProperty('--mood',col);
@@ -668,7 +672,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'&&!$('make').hidden){e.preventDefault();setMePlay(!mePlaying)}
 });
 document.body.classList.toggle('dj',isDJ);
-document.querySelector('#tabs button[data-v="dj"]').textContent=isDJ?'DJ':'みんなの音';
+$('tabs').hidden=!isDJ;
 refreshRoundUI();setDjRound(1,false);
 if(isDJ)showView('dj');
 connect();
