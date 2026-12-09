@@ -111,11 +111,11 @@ details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <p class="lede">光を置いて、つまみを回す。いまの自分にしっくりくる音が見つかったら、DJに送る。</p>
 <p class="conn" id="conn"></p>
 <div class="tabs" id="tabs"><button type="button" data-v="make" aria-pressed="true">つくる</button><button type="button" data-v="dj" aria-pressed="false">DJ</button></div>
+<div class="nowstrip listenonly"><button type="button" id="listen" aria-pressed="false">DJの音をこの端末で鳴らす</button><span id="nowMini">DJが音を流すと、ここに名前が出ます</span></div>
 
 <section id="make">
   <div class="roundseg" id="roundSeg" role="group" aria-label="どちらの音をつくるか"><button type="button" data-r="1" aria-pressed="true">はじめの音</button><button type="button" data-r="2" aria-pressed="false">おわりの音</button></div>
   <p class="roundhint" id="roundHint"></p>
-  <div class="nowstrip listenonly"><button type="button" id="listen" aria-pressed="false">DJの音をこの端末で鳴らす</button><span id="nowMini">DJが音を流すと、ここに名前が出ます</span></div>
   <label class="namebox"><span>なまえ</span><input type="text" id="name" maxlength="20" placeholder="DJの画面に出る名前"></label>
   <div class="boardwrap"><canvas class="board" id="board" aria-label="光の盤。押すと光を置ける"></canvas></div>
   <div class="knobs" id="knobs"></div>
@@ -127,7 +127,7 @@ details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;d
     <button type="button" id="send" class="send">はじめの音を送る</button>
   </div>
   <p class="status" id="status" role="status"></p>
-  <p class="note">光は左から右へ流れて鳴る。上ほど高い音。つまみはドラッグで回す（ダブルクリックで真ん中に戻る）。送った音は名前と一緒にDJの画面に届き、何度でも送り直せる。</p>
+  <p class="note">光は左から右へ流れて鳴る。上ほど高い音。つまみはドラッグで回す（ダブルクリックで真ん中に戻る）。送った音は名前と一緒にDJと「みんなの音」に並び、何度でも送り直せる。</p>
 </section>
 
 <section id="dj" hidden>
@@ -682,7 +682,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'&&!$('make').hidden){e.preventDefault();setMePlay(!mePlaying)}
 });
 document.body.classList.toggle('dj',isDJ);
-$('tabs').hidden=!isDJ;
+document.querySelector('#tabs button[data-v="dj"]').textContent=isDJ?'DJ':'みんなの音';
 refreshRoundUI();setDjRound(1,false);listenUI();
 if(isDJ)showView('dj');
 connect();
