@@ -162,7 +162,8 @@ details{margin-top:22px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 const COLS=16,ROWS=8;
 const KNOBS=[['sp','はやさ','ゆっくり','はやい'],['ta','たかさ','ひくい','たかい'],['co','いろ','くらい','あかるい'],['tb','音色','やわらか','とがった'],['no','のび','みじかい','ながい'],
 ['bt','ビート','なし','はげしい'],['yu','ゆれ','まっすぐ','ゆらゆら'],['ka','音数','すくない','おおい'],['un','うねり','なし','うねうね'],['hr','ひろがり','ちかい','ひろい']];
-const GROUPS=[['音のかたち',0,5],['音の手ざわり',5,10]];
+const GROUPS=[['音のかたち',1,5],['音の手ざわり',5,10]]; /* はやさ（0番）は使わず、BPMは全員共通 */
+const BPM=130;
 const DEF=[50,50,70,8,25,25,5,30,10,35];
 function normK(k){if(!Array.isArray(k))return null;if(k.length===5)k=[k[0],50,k[1],k[2],50,k[3],15,10,15,k[4]];if(k.length!==10)return null;return k.map(v=>clamp(Math.round(+v||0),0,100))}
 const $=id=>document.getElementById(id);
@@ -191,7 +192,7 @@ const saveL=()=>{try{localStorage.setItem('kimochi-v6',JSON.stringify({name:me.n
 
 /* ---------- 音のパラメータ（つまみ5つ → 音） ---------- */
 function params(k){
-  const[sp,ta,co,tb,no,bt,yu,ka,un,hr]=k.map(v=>v/100),tempo=Math.round(50+sp*120);
+  const[sp,ta,co,tb,no,bt,yu,ka,un,hr]=k.map(v=>v/100),tempo=BPM;
   const harsh=Math.max(0,(tb-.55)/.45),hard=Math.max(0,(bt-.7)/.3),drive=Math.max(harsh,hard*.6),cut=1200*2**(co*1.4+tb*1.6);
   return{sp,ta,co,tb,no,bt,yu,ka,un,hr,tempo,step:30/tempo,
     base:62+(ta<.3?-12:ta>.7?12:0),                                              /* たかさ: 音域 */
@@ -336,7 +337,7 @@ class Engine{
     this.beat(s,t);
     if(Math.random()<P.pops)nz(t+Math.random()*P.step,.008,'highpass',1500,.7,.05+Math.random()*.15,this.bus);
     if(Math.random()<P.pops*.5)nz(t+Math.random()*P.step,.006,'highpass',2500,.7,.04+Math.random()*.1,this.bus);
-    vq.push({t,s,x,ys,view:this.view,d:1400-P.sp*900});
+    vq.push({t,s,x,ys,view:this.view,d:900});
     if(x===COLS-1){this.loops++;if(this.onLoop)this.onLoop(this.loops)}
   }
   tick(lim){if(!this.on)return;if(this.nextT<ac.currentTime-.2)this.nextT=ac.currentTime+.05;while(this.nextT<lim){this.playStep(this.step,this.nextT);this.nextT+=this.p.step;this.step++}}
@@ -399,11 +400,11 @@ function ensureMe(){if(!audio())return null;if(!meEng)meEng=new Engine({k:me.k,c
 const arc=(a0,a1)=>{const r=38,p=a=>{const t=(a-90)*Math.PI/180;return[50+r*Math.cos(t),50+r*Math.sin(t)]},[x0,y0]=p(a0),[x1,y1]=p(a1);return`M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`};
 const knobHTML=([id,l,lo,hi])=>`<div class="knob"><div class="dial" id="k-${id}" role="slider" tabindex="0" aria-label="${l}（${lo}から${hi}）" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="trk" d="${arc(-135,135)}"/><path class="val"/><circle class="cap" cx="50" cy="50" r="27"/><line class="ptr" x1="50" y1="50" x2="50" y2="28"/></svg></div><b>${l}</b><div class="ends"><span>${lo}</span><span>${hi}</span></div></div>`;
 $('knobs').innerHTML=GROUPS.map(([t,a,b])=>`<div class="kgroup"><h3>${t}</h3><div class="kgrid">${KNOBS.slice(a,b).map(knobHTML).join('')}</div></div>`).join('');
-function drawKnob(i){const el=$('k-'+KNOBS[i][0]),v=me.k[i],a=-135+v*2.7;el.setAttribute('aria-valuenow',String(v));el.querySelector('.val').setAttribute('d',v>0?arc(-135,a):'M0 0');el.querySelector('.ptr').setAttribute('transform',`rotate(${a} 50 50)`)}
+function drawKnob(i){const el=$('k-'+KNOBS[i][0]);if(!el)return;const v=me.k[i],a=-135+v*2.7;el.setAttribute('aria-valuenow',String(v));el.querySelector('.val').setAttribute('d',v>0?arc(-135,a):'M0 0');el.querySelector('.ptr').setAttribute('transform',`rotate(${a} 50 50)`)}
 function moodVar(){document.documentElement.style.setProperty('--mood',color(me.k))}
 function setK(i,v){me.k[i]=clamp(Math.round(v),0,100);drawKnob(i);if(meEng)meEng.set(me.k);moodVar()}
 KNOBS.forEach((K,i)=>{
-  const el=$('k-'+K[0]);let sx=0,sy=0,sv=0,drag=false;
+  const el=$('k-'+K[0]);if(!el)return;let sx=0,sy=0,sv=0,drag=false;
   el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(err){}sx=e.clientX;sy=e.clientY;sv=me.k[i];drag=true;el.focus()});
   el.addEventListener('pointermove',e=>{if(drag)setK(i,sv+((sy-e.clientY)+(e.clientX-sx))*.6)});
   ['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,()=>{if(drag){drag=false;saveL()}}));
@@ -429,7 +430,7 @@ function setMePlay(on){
 }
 $('play').addEventListener('click',()=>setMePlay(!mePlaying));
 $('auto').addEventListener('click',()=>{
-  const c=blank(),dens=.2+me.k[0]/100*.45;let y=Math.floor(ROWS/2);
+  const c=blank(),dens=.25+me.k[7]/100*.35;let y=Math.floor(ROWS/2);
   for(let x=0;x<COLS;x++)if(Math.random()<dens){y=clamp(y+Math.floor(Math.random()*5)-2,0,ROWS-1);c[x][y]=1;if(Math.random()<.2)c[x][clamp(y-3,0,ROWS-1)]=1}
   for(let x=0;x<COLS;x++)me.cells[x]=c[x];saveL();
 });
@@ -536,7 +537,7 @@ $('send').addEventListener('click',async()=>{
 });
 
 /* ---------- 音の特徴をことばにする ---------- */
-const WORDS=[[['ゆっくりで','ゆっくりした'],['はやくて','はやい']],[['ひくくて','ひくい'],['たかくて','たかい']],[['くらくて','くらい'],['あかるくて','あかるい']],
+const WORDS=[[null,null],[['ひくくて','ひくい'],['たかくて','たかい']],[['くらくて','くらい'],['あかるくて','あかるい']],
 [['やわらかくて','やわらかい'],['とがっていて','とがった']],[['つぶつぶで','つぶつぶした'],['ながく伸びて','ながく伸びる']],[['しずかで','しずかな'],['はげしくて','はげしい']],
 [null,['ゆらゆらして','ゆらゆらした']],[['すっきりして','すっきりした'],['にぎやかで','にぎやかな']],[null,['うねって','うねる']],[['ちかくて','ちかい'],['ひろがって','ひろがる']]];
 function describe(k){
@@ -544,7 +545,7 @@ function describe(k){
   if(!picks.length)return'まんなかあたりの、つりあいのとれた音';
   return picks.map((p,j)=>WORDS[p.i][p.d>0?1:0][j===picks.length-1?1:0]).join('、')+'音';
 }
-const pos2=k=>({x:k[2]/100*.8+k[1]/100*.2,y:k[0]/100*.3+k[5]/100*.35+k[3]/100*.2+k[7]/100*.15});
+const pos2=k=>({x:k[2]/100*.8+k[1]/100*.2,y:k[5]/100*.5+k[3]/100*.25+k[7]/100*.25});
 /* ---------- みんなの音・DJ画面 ---------- */
 const dj={playing:[],still:null,mode:null,idx:0,round:1};
 const allRecs=()=>[...recs.values()].filter(r=>!hidden.has(r.id)&&r.k&&(dj.round===1||r.r2)).sort((a,b)=>a.at-b.at);
